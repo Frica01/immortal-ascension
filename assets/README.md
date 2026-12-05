@@ -3,3 +3,6 @@ jianghu-mesh.js 以米为单位，Y 向上、+Z 向前；运行时 Babylon Verte
 
 ## ASCENSION II 原创 GLB
 `node assets/cultivator-glb.js cultivator.glb` 导出真正 glTF 2.0 二进制；源为江湖曲面模型。24个关节，21个 primitive，JOINTS_0/WEIGHTS_0、inverseBindMatrices、法线、UV、PBR材质、Glide/Surge 循环关键帧。原坐标以 Y up +Z forward 为准，导出时镜像 X 配合 Babylon 左手系导入。固定双脚/飞剑锚点、上身/袖/袍/发及丝带蒙皮；不是物理布料、动作捕捉或艺术家手工高模。运行时通过 Babylon.js 8.0.0 官方 loaders 读取生成 GLB，CI 同时验证磁盘 GLB 与 Blob 方式。独立模型不含场景动态织物纹理和原飞剑（游戏侧锚定）。保留原几何源和导出器，未引入第三方人物模型。
+
+## ASCENSION III 环境资产
+`mountain-world.js` 原创确定性高度采样、连续法线及岩/林顶点色、周期多尺度噪声纹理、真实河道横截面网格、曲枝针叶三角网格和林群布局。内侧与 Flight.height 完全共享，外圈超过 ±230m 才添加远山起伏，玩家横向范围 ±98m 不变。云以不规则噪声 alpha 多层三维面片构建，不是体积云。所有生成源可编辑，无新增外部素材/依赖。
