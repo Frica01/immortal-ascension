@@ -20,7 +20,9 @@ async function journey(page){
  const state=await ringState(page),settlement=await page.locator('#message').innerText();
  assert.equal(state.enabled,0);assert.ok(state.pos[2]>=1240);assert.ok(state.passed>=1&&state.passed<=8,'guided actual input failed to hit any ring');assert.match(settlement,/灵环 [0-8]\/8 · 用时 [\d.]+ 秒/);
  await page.screenshot({path:'evidence/desktop-finish.png'});
- await page.locator('#start').click();await page.waitForFunction(()=>document.querySelector('#center').classList.contains('hidden')&&document.querySelector('#rings').textContent==='0/8');
+ // Observe the same actual click dispatch after the game's onclick, before the next render.
+ await page.evaluate(()=>{document.querySelector('#start').addEventListener('click',()=>{const s=BABYLON.Engine.Instances[0].scenes[0],r=s.getTransformNodeByName('cultivator');window.__qaReplay={pos:r.position.asArray(),world:r.getAbsolutePosition().asArray(),rotation:r.rotation.asArray(),passed:document.querySelector('#rings').textContent,enabled:Array.from({length:8},(_,i)=>s.getTransformNodeByName('gate'+i)).filter(m=>m.isEnabled()).length};},{once:true});});
+ await page.locator('#start').click();const immediate=await page.evaluate(()=>window.__qaReplay);fs.writeFileSync('evidence/desktop-replay-immediate.json',JSON.stringify(immediate,null,2));assert.ok(immediate);assert.deepEqual(immediate.pos,[0,29,0]);assert.deepEqual(immediate.world,[0,29,0]);assert.ok(immediate.rotation.every(v=>v===0));assert.equal(immediate.passed,'0/8');assert.equal(immediate.enabled,8);await page.waitForFunction(()=>document.querySelector('#center').classList.contains('hidden')&&document.querySelector('#rings').textContent==='0/8');
  const replay=await ringState(page);assert.equal(replay.enabled,8);assert.equal(replay.passed,0);assert.ok(replay.pos[2]<120);
  for(let i=0;i<3;i++){await page.locator('#reset').click();await page.waitForFunction(()=>document.querySelector('#rings').textContent==='0/8');}
  const after=await count(page);assert.deepEqual(after,baseline,'mesh/material/texture/skeleton/animation/geometry counts changed after restarts');
