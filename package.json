@@ -3,11 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "test": "node tests/flight.test.cjs",
-    "test:browser": "node tests/browser.cjs"
+    "test": "node tests/flight.test.cjs && node tests/rig.test.cjs",
+    "test:browser": "node tests/browser.cjs",
+    "export:glb": "node assets/cultivator-glb.js cultivator.glb"
   },
   "dependencies": {
-    "babylonjs": "8.0.0"
+    "babylonjs": "8.0.0",
+    "babylonjs-loaders": "8.0.0"
   },
   "devDependencies": {
     "playwright": "1.51.1"
