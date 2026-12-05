@@ -84,8 +84,21 @@ ell('body',root,hide,0,0,-.1,2.7,1.7,3.3);ell('breast',root,plate,0,.1,1.3,1.85,
 for(const side of [-1,1]){ell('eye',root,eye,side*.62,1.32,3.3,.26,.25,.31);horn('brow horn',root,claw,side*.58,1.88,2.75,-.55,side*-.3,1.15);horn('talon',root,claw,side*.82,-.65,.35,2.3,side*.15,.72);}
 const tail=[];for(let i=0;i<5;i++){const t=ell('segmented tail',root,i%2?plate:hide,0,-i*.15,-1.55-i*.87,1.30-i*.19,1.2-i*.17,1.4-i*.10);tail.push(t);}horn('tail spine',root,claw,0,-.6,-5.95,-1.3,0,.9);
 const wings=[];for(const side of [-1,1]){const w=new B.TransformNode('wing',scene);w.parent=root;w.position.set(side*.95,.3,.55);const pos=[0,0,0,side*1.5,.5,1.1,side*3.3,.15,.2,side*4.8,-.3,-1.2,side*3.2,-.2,-.8,side*2.3,-.35,-2.3,side*.65,-.2,-1.2],idx=[0,1,2,0,2,4,2,3,4,0,4,6,4,5,6];const mesh=geometry('wing membrane',{positions:pos,indices:idx},mem);mesh.parent=w;const spar=ell('wing leading spar',w,plate,side*1.7,.23,.2,3.5,.22,.3);spar.rotation.y=side*.28;horn('wing tip',w,claw,side*4.2,-.2,-1.05,Math.PI/2,side*-.8,.65);wings.push({w,side});}
-if(boss){for(let i=0;i<5;i++)horn('crown dorsal spine',root,claw,0,1.1-i*.04,1.5-i*.75,-.35,0,1.15-i*.13);root.scaling.setAll(1.9);}root.setEnabled(false);return {root,wings,tail,hide,plate,eye};}
+if(boss)for(let i=0;i<5;i++)horn('crown dorsal spine',root,claw,0,1.1-i*.04,1.5-i*.75,-.35,0,1.15-i*.13);
+// Root is still identity here, before boss scaling, game position, yaw or animation.
+// Only direct rigid claw-material children. Wing tips, animated tail segments and all other geometry stay independent.
+const rigid=root.getChildMeshes(true).filter(m=>m.parent===root&&m.material===claw&&['brow horn','talon','tail spine','crown dorsal spine'].includes(m.name));
+if(rigid.length!==(boss?10:5))throw Error('unexpected rigid beast parts');
+const source=rigid.map(m=>{if(m.getChildMeshes().length||m.skeleton||m.getVerticesDataKinds().some(k=>!['position','normal','uv'].includes(k)))throw Error('unsupported rigid part');return {positions:m.getVerticesData(B.VertexBuffer.PositionKind),normals:m.getVerticesData(B.VertexBuffer.NormalKind),uvs:m.getVerticesData(B.VertexBuffer.UVKind),indices:m.getIndices(),matrix:Array.from(m.computeWorldMatrix(true).m)};});
+const data=S.rigidBatch(source),merged=geometry('beast rigid batch '+id,data,claw),sourceIndices=source.reduce((s,p)=>s+p.indices.length,0),sourceVertices=source.reduce((s,p)=>s+p.positions.length/3,0);
+if(merged.getTotalIndices()!==sourceIndices||merged.getTotalVertices()!==sourceVertices||merged.material!==claw)throw Error('rigid batch geometry mismatch');
+merged.parent=root;
+const batchRecord={id,root,merged,originals:terrainCompare?rigid:[],sourceIndices,sourceVertices,parts:rigid.length,material:claw.name};
+if(terrainCompare){for(const m of rigid)m.setEnabled(true);merged.setEnabled(false);}else for(const m of rigid)m.dispose(false,false);
+if(boss)root.scaling.setAll(1.9);root.setEnabled(false);return {root,wings,tail,hide,plate,eye,batchRecord};}
 for(let i=0;i<3;i++)enemies.push(beast(i,i===2));
+if(terrainCompare){let batched=false;scene.metadata.setBeastBatch=on=>{on=!!on;for(const e of enemies){const b=e.batchRecord;b.merged.setEnabled(on);for(const m of b.originals)m.setEnabled(!on);}batched=on;};scene.metadata.beastBatchStats=()=>{const a=scene.getActiveMeshes(),active=new Set();for(let i=0;i<a.length;i++)active.add(a.data[i]);return {enabled:batched,groups:enemies.map(e=>{const b=e.batchRecord,members=batched?[b.merged]:b.originals;return {id:b.id,parts:b.parts,sourceIndices:b.sourceIndices,sourceVertices:b.sourceVertices,enabledIndices:members.reduce((s,m)=>s+m.getTotalIndices(),0),enabledVertices:members.reduce((s,m)=>s+m.getTotalVertices(),0),meshCount:members.length,activeMeshes:members.filter(m=>active.has(m)).length,material:b.material,materialMatch:members.every(m=>m.material===b.merged.material),rootEnabled:b.root.isEnabled(),rootPosition:b.root.position.asArray(),rootRotation:b.root.rotation.asArray(),rootScale:b.root.scaling.asArray()};})};};}
+
 const warnMat=material('warning circle',[.95,.21,.12],[.72,.05,.025]);warnMat.alpha=.43;warnMat.disableLighting=true;warnMat.backFaceCulling=false;
 // Boundary-only impact geometry; never fill the camera with an opaque strike sphere.
 const impactMat=material('strike flare',[1,.55,.18],[.85,.29,.07]);impactMat.alpha=.70;impactMat.disableLighting=true;impactMat.backFaceCulling=false;
