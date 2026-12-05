@@ -1,0 +1,15 @@
+{
+  "name": "immortal-ascension",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "node tests/flight.test.cjs",
+    "test:browser": "node tests/browser.cjs"
+  },
+  "dependencies": {
+    "babylonjs": "8.0.0"
+  },
+  "devDependencies": {
+    "playwright": "1.51.1"
+  }
+}
