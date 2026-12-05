@@ -17,6 +17,10 @@ jobs:
           node-version: '22'
       - run: npm test
   browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        viewport: [desktop, mobile]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -27,9 +31,11 @@ jobs:
       - run: npm install --ignore-scripts --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+        env:
+          IMMORTAL_QA_VIEWPORT: ${{ matrix.viewport }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: prologue-browser-evidence
+          name: prologue-browser-evidence-${{ matrix.viewport }}
           path: evidence/
           if-no-files-found: warn
