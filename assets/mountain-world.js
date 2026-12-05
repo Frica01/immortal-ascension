@@ -35,5 +35,31 @@ function pine(seed){let rng=seed>>>0;const rand=()=>{rng=(Math.imul(rng,1664525)
 function groves(F){const out=[],centers=[];for(let k=0;k<24;k++){const side=k%2?-1:1,z=30+k*54+(hash(k,7)-.5)*32,x=side*(32+hash(k,8)*120);centers.push([x,z]);}for(let k=0;k<centers.length;k++){const[cx,cz]=centers[k];for(let i=0;i<12;i++){const x=cx+(hash(k,i,91)-.5)*37,z=cz+(hash(k,i,101)-.5)*45,y=F.height(x,z);if(Math.abs(x)<16||Math.abs(x)>212||y>74||y<2)continue;const slope=Math.hypot(F.height(x+1,z)-y,F.height(x,z+1)-y);if(slope>1.65)continue;const scale=.68+hash(k,i,171)*.72,q=Math.abs(x)<=105?Math.min(.99,scale):scale;out.push({x,y,z,scale:q,angle:hash(k,i,291)*Math.PI*2,variant:(k+i)%3});}}return out;}
 // Periodic noise texture has no sine stripes or UV edge discontinuity.
 function texture(kind,size=256){const pixels=new Uint8ClampedArray(size*size*4);const f=(u,v,seed)=>.52*noise(u*4,v*4,seed,4)+.29*noise(u*11,v*11,seed+31,11)+.14*noise(u*29,v*29,seed+71,29)+.05*noise(u*67,v*67,seed+81,67);for(let j=0;j<size;j++)for(let i=0;i<size;i++){let u=i/size,v=j/size,k=(j*size+i)*4,a=f(u,v,191),b=f(u,v,341);if(kind==='stone'){let c=lerp(182,246,a),vein=clamp((b-.67)*3.5);pixels[k]=c+vein*4;pixels[k+1]=c*.985;pixels[k+2]=c*.94;pixels[k+3]=255;}else if(kind==='water'){const rip=f(u*2,v,721),r=lerp(126,232,rip);pixels[k]=r*.79;pixels[k+1]=r*.96;pixels[k+2]=r;pixels[k+3]=255;}else if(kind==='cloud'){const dx=(u-.5)*2,dy=(v-.5)*2,rad=Math.sqrt(dx*dx+dy*dy),edge=clamp(1-rad);pixels[k]=239;pixels[k+1]=247;pixels[k+2]=245;pixels[k+3]=255*clamp(edge*2.1)*clamp((a-.23)*1.6)*smooth(edge);}}return pixels;}
-root.MountainWorld={terrain,river,groves,pine,texture,noise,fbm,shore};if(typeof module!=='undefined')module.exports=root.MountainWorld;
+
+// SILK II: subdivide existing indexed grid, copying shared boundary attributes exactly.
+// Each cell belongs to exactly one tile. No decimation, new height sampling or seams.
+function partitionTerrain(data,n,m,columns=4,rows=2){
+ if(!Number.isInteger(n)||!Number.isInteger(m)||n<1||m<1||data.positions.length!==(n+1)*(m+1)*3||data.indices.length!==n*m*6)throw Error('invalid terrain grid');
+ columns=Math.max(1,Math.min(n,columns|0));rows=Math.max(1,Math.min(m,rows|0));
+ const tiles=[];
+ for(let rz=0;rz<rows;rz++)for(let rx=0;rx<columns;rx++){
+  const x0=Math.floor(rx*n/columns),x1=Math.floor((rx+1)*n/columns),z0=Math.floor(rz*m/rows),z1=Math.floor((rz+1)*m/rows),stride=x1-x0+1,t={positions:[],normals:[],colors:[],uvs:[],indices:[],sourceVertices:[],sourceCells:[]};
+  for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const i=z*(n+1)+x;t.sourceVertices.push(i);for(const [key,k] of [['positions',3],['normals',3],['colors',4],['uvs',2]])for(let j=0;j<k;j++)t[key].push(data[key][i*k+j]);}
+  for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++){const cell=z*n+x;t.sourceCells.push(cell);for(let k=0;k<6;k++){const i=data.indices[cell*6+k],iz=Math.floor(i/(n+1)),ix=i%(n+1);if(ix<x0||ix>x1||iz<z0||iz>z1)throw Error('cross tile cell');t.indices.push((iz-z0)*stride+ix-x0);}}
+  tiles.push(t);
+ }
+ return tiles;
+}
+// Keep original full-grid representation only for explicit performance comparison.
+// Production has exactly one representation; ordinary regression still sees original logical mesh names.
+function terrainBatch(make,name,data,mat,n,m,columns,rows,comparison,registry){
+ const tiles=partitionTerrain(data,n,m,columns,rows),meshes=tiles.map((t,i)=>make(i===0?name:'silk terrain tile '+registry.length+'/'+i,t,mat));
+ let original=null;if(comparison){original=make('silk terrain reference '+registry.length,data,mat);original.setEnabled(false);}
+ registry.push({name,meshes,original,indices:data.indices.length,tileIndices:tiles.reduce((s,t)=>s+t.indices.length,0)});
+ return meshes;
+}
+function terrainControl(registry,on){for(const g of registry){if(!g.original)throw Error('terrain reference not available');for(const m of g.meshes)m.setEnabled(on);g.original.setEnabled(!on);}}
+function terrainStats(registry,scene){const a=scene.getActiveMeshes(),active=new Set();for(let i=0;i<a.length;i++)active.add(a.data[i]);const groups=registry.map(g=>{const members=[...g.meshes,...(g.original?[g.original]:[])],enabled=members.filter(m=>m.isEnabled()),visible=enabled.filter(m=>active.has(m));return {name:g.name,sourceIndices:g.indices,tileIndices:g.tileIndices,enabledIndices:enabled.reduce((s,m)=>s+m.getTotalIndices(),0),activeIndices:visible.reduce((s,m)=>s+m.getTotalIndices(),0),activeMeshes:visible.length};});const cats={};for(const m of active){const name=m.name,category=/^(grove |battle pine)/.test(name)?'vegetation':/^(ridge |west outer range|east outer range|battle ridge|battle far mountains|silk terrain)/.test(name)?'mountains':/river/.test(name)?'river':/cloud|sky dome/.test(name)?'skyCloud':'actorOther';const c=cats[category]||={meshes:0,selectedMeshIndices:0};c.meshes++;const lod=m.getLOD?.(scene.activeCamera)||m;c.selectedMeshIndices+=lod.getTotalIndices?.()||0;}return {groups,categories:cats};}
+
+root.MountainWorld={terrain,river,groves,pine,texture,noise,fbm,shore,partitionTerrain,terrainBatch,terrainControl,terrainStats};if(typeof module!=='undefined')module.exports=root.MountainWorld;
 })(typeof globalThis!=='undefined'?globalThis:this);

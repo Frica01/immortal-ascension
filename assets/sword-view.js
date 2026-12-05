@@ -61,8 +61,9 @@ function geometry(name,data,mat){const m=new B.Mesh(name,scene),d=new B.VertexDa
 const land=pbr('battle weathered mountains',[1,1,1],0,.92);land.backFaceCulling=false;
 const tex=new B.DynamicTexture('battle stone',{width:256,height:256},scene,true);const ctx=tex.getContext(),img=ctx.createImageData(256,256);img.data.set(W.texture('stone',256));ctx.putImageData(img,0,0);tex.update();tex.wrapU=tex.wrapV=B.Texture.WRAP_ADDRESSMODE;land.albedoTexture=tex;
 // Shared original terrain height, fully 3D scene; bounded arena is deliberately separate from the long race.
-for(let j=0;j<4;j++){const z0=-140+j*135;geometry('battle ridge '+j,W.terrain(F,-205,205,z0,z0+135,70,46),land);}
-const far=pbr('far slopes',[.75,.85,.86],0,.95);far.albedoTexture=tex;far.backFaceCulling=false;for(const side of [-1,1])geometry('battle far mountains '+side,W.terrain(F,side<0?-580:205,side<0?-205:580,-140,400,36,55,true),far);
+const terrainRegistry=[],terrainCompare=window.IMMORTAL_TERRAIN_COMPARE===true;for(let j=0;j<4;j++){const z0=-140+j*135;W.terrainBatch(geometry,'battle ridge '+j,W.terrain(F,-205,205,z0,z0+135,70,46),land,70,46,4,2,terrainCompare,terrainRegistry);}
+const far=pbr('far slopes',[.75,.85,.86],0,.95);far.albedoTexture=tex;far.backFaceCulling=false;for(const side of [-1,1])W.terrainBatch(geometry,'battle far mountains '+side,W.terrain(F,side<0?-580:205,side<0?-205:580,-140,400,36,55,true),far,36,55,2,3,terrainCompare,terrainRegistry);
+if(terrainCompare)scene.metadata={...(scene.metadata||{}),setTerrainTiled:on=>W.terrainControl(terrainRegistry,on),terrainStats:()=>W.terrainStats(terrainRegistry,scene)};
 const water=pbr('battle jade river',[.10,.31,.35],.08,.27);water.emissiveColor=col(.025,.055,.06);water.backFaceCulling=false;
 const river=W.river(F);geometry('battle river',river,water);
 const bark=pbr('battle bark',[.32,.24,.17]),leaf=pbr('battle pine',[.16,.31,.23]);const pine=W.pine(29121).map(p=>{const m=geometry('battle pine source '+p.material,p,p.material==='bark'?bark:leaf);m.isVisible=false;return m;});
