@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:http'),assert=require('node:assert/strict');
 fs.mkdirSync('evidence',{recursive:true});const view=process.env.IMMORTAL_QA_VIEWPORT||'desktop',mobile=view==='mobile';assert.ok(['desktop','mobile'].includes(view));
-const map={'/':'index.html','/index.html':'index.html','/combat.html':'combat.html','/vendor/babylon.js':require.resolve('babylonjs'),'/vendor/loaders.js':require.resolve('babylonjs-loaders')};for(const p of ['jianghu-mesh','cultivator-glb','mountain-world','wind-flight','sword-combat','sword-view'])map['/assets/'+p+'.js']='assets/'+p+'.js';
+const map={'/':'index.html','/index.html':'index.html','/combat.html':'combat.html','/vendor/babylon.js':require.resolve('babylonjs'),'/vendor/loaders.js':require.resolve('babylonjs-loaders')};for(const p of ['jianghu-mesh','cultivator-glb','mountain-world','wind-flight','sword-combat','sword-view','silk-frame'])map['/assets/'+p+'.js']='assets/'+p+'.js';
 const server=http.createServer((req,res)=>{const p=req.url.split('?')[0],file=map[p];if(!file){res.writeHead(p==='/favicon.ico'?204:404);res.end();return;}res.setHeader('Content-Type',file.endsWith('.html')?'text/html; charset=utf-8':'application/javascript');res.end(fs.readFileSync(file));});
 const report={view,renderer:'SwiftShader software WebGL, not physical GPU',errors:[],stages:[]};let browser,page,touchSession;
 const state=()=>page.evaluate(()=>window.__swordQA());
