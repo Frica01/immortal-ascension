@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "test": "node tests/flight.test.cjs && node tests/rig.test.cjs && node tests/world.test.cjs",
+    "test": "node tests/flight.test.cjs && node tests/rig.test.cjs && node tests/world.test.cjs && node tests/wind.test.cjs",
     "test:browser": "node tests/browser.cjs",
     "export:glb": "node assets/cultivator-glb.js cultivator.glb"
   },
