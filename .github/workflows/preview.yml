@@ -89,3 +89,29 @@ jobs:
           name: silk-perf-evidence-${{ matrix.scene }}-${{ matrix.viewport }}
           path: evidence/
           if-no-files-found: warn
+
+  silk-fixed-camera:
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [classic, combat]
+        viewport: [desktop, mobile]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/silk-fixed-camera.cjs
+        env:
+          IMMORTAL_SILK_SCENE: ${{ matrix.scene }}
+          IMMORTAL_QA_VIEWPORT: ${{ matrix.viewport }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: silk-fixed-evidence-${{ matrix.scene }}-${{ matrix.viewport }}
+          path: evidence/
+          if-no-files-found: warn
