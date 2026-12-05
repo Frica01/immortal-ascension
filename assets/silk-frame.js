@@ -14,5 +14,20 @@ function finish(){drain();const s=session,rows=s.rows,stats={};for(const k of ['
 const api={get legacy(){return legacy;},setLegacy(on){if(session)throw Error('capture active');legacy=!!on;},start(label,n=32,warmup=4){if(disposed||session||n<8||n>180||warmup<1)throw Error('invalid capture');lastReport=null;frame=0;last=0;session={label,legacy,n,warmup,rows:[],gpu:[],gpuDisjoint:0,before:resources(),input:null};},status(){return {active:!!session,readyForInput:!!session&&session.rows.length>=2,rows:session?.rows.length||0,done:!!lastReport,disposed,pendingQueries:pending.length+(query?1:0)};},report(){return lastReport;},begin(t){if(!session||disposed)return false;frame++;current=frame>session.warmup;session.interval=last?t-last:0;last=t;if(session.input?.firstSubmitMs!=null&&session.input.nextFrameOpportunityMs==null)session.input.nextFrameOpportunityMs=t-session.input.handlerAt;drain();return true;},mark(kind,before,goal=null){if(!session||!current||session.input)return;if(!before?.every(Number.isFinite))return;session.input={kind,handlerAt:performance.now(),before,goal,firstSubmitMs:null,nextFrameOpportunityMs:null,settledMs:null,firstResidualRad:null};},beforeDraw(){if(!session||!current||!ext||query||pending.length>=8)return;if(gl.getQuery(ext.TIME_ELAPSED_EXT,gl.CURRENT_QUERY))return;const q=gl.createQuery();if(!q)return;gl.beginQuery(ext.TIME_ELAPSED_EXT,q);query={q,sample:true};},end(row,observed){if(!session)return;if(query){gl.endQuery(ext.TIME_ELAPSED_EXT);pending.push(query);query=null;}const s=session,inp=s.input;if(inp&&observed?.[inp.kind]){const val=observed[inp.kind],change=inp.kind==='look'?Math.hypot(wrap(val[0]-inp.before[0]),val[1]-inp.before[1]):Math.hypot(val[0]-inp.before[0],val[1]-inp.before[1]);const error=inp.goal?Math.hypot(wrap(val[0]-inp.goal[0]),val[1]-inp.goal[1]):null;if(inp.firstSubmitMs==null&&change>.0001){inp.firstSubmitMs=performance.now()-inp.handlerAt;inp.firstObserved=val.slice();inp.firstResidualRad=error;}if(error!==null&&error<=.02&&inp.settledMs==null)inp.settledMs=performance.now()-inp.handlerAt;}if(!current)return;const indices=scene.getActiveIndices(),draw=ins.drawCallsCounter.current;s.rows.push({...row,intervalMs:s.interval,drawCalls:draw,activeMeshes:scene.getActiveMeshes().length,activeIndices:indices,triangleEquivalent:indices/3,observed});if(s.rows.length>=s.n)finish();},dispose(){clearQueries();session=null;current=false;ins.dispose();disposed=true;}};
 return api;
 }
-root.SilkFrame={STEP,pose,hud,summary,probe};if(typeof module!=='undefined')module.exports=root.SilkFrame;
+
+// SILK IV: only rigid unit-scale opaque parts, preserve indexed triangles and all original UV/normal data.
+// Babylon column-major affine matrix. Non-rigid, reflected or malformed inputs are rejected.
+function rigidBatch(parts){
+ const out={positions:[],normals:[],uvs:[],indices:[]};let offset=0;
+ for(const p of parts){
+  const m=p.matrix,n=p.positions.length/3;if(!Number.isInteger(n)||p.normals.length!==n*3||p.uvs.length!==n*2||p.indices.length%3||m.length!==16||!Array.from(m).every(Number.isFinite)||p.indices.some(i=>!Number.isInteger(i)||i<0||i>=n))throw Error('invalid rigid geometry');
+  const a=[m[0],m[1],m[2]],b=[m[4],m[5],m[6]],c=[m[8],m[9],m[10]],dot=(x,y)=>x[0]*y[0]+x[1]*y[1]+x[2]*y[2],det=a[0]*(b[1]*c[2]-b[2]*c[1])-b[0]*(a[1]*c[2]-a[2]*c[1])+c[0]*(a[1]*b[2]-a[2]*b[1]);
+  if([dot(a,a)-1,dot(b,b)-1,dot(c,c)-1,dot(a,b),dot(a,c),dot(b,c),det-1,m[3],m[7],m[11],m[15]-1].some(x=>Math.abs(x)>1e-5))throw Error('non-rigid batch transform');
+  for(let i=0;i<n;i++){const k=i*3,x=p.positions[k],y=p.positions[k+1],z=p.positions[k+2],nx=p.normals[k],ny=p.normals[k+1],nz=p.normals[k+2];out.positions.push(m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14]);out.normals.push(m[0]*nx+m[4]*ny+m[8]*nz,m[1]*nx+m[5]*ny+m[9]*nz,m[2]*nx+m[6]*ny+m[10]*nz);out.uvs.push(p.uvs[i*2],p.uvs[i*2+1]);}
+  for(const i of p.indices)out.indices.push(i+offset);offset+=n;
+ }
+ if(!out.positions.every(Number.isFinite)||!out.normals.every(Number.isFinite)||!out.uvs.every(Number.isFinite))throw Error('nonfinite batch attribute');return out;
+}
+
+root.SilkFrame={STEP,pose,hud,summary,probe,rigidBatch};if(typeof module!=='undefined')module.exports=root.SilkFrame;
 })(typeof globalThis!=='undefined'?globalThis:this);
