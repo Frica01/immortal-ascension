@@ -53,8 +53,10 @@ function partitionTerrain(data,n,m,columns=4,rows=2){
 // Keep original full-grid representation only for explicit performance comparison.
 // Production has exactly one representation; ordinary regression still sees original logical mesh names.
 function terrainBatch(make,name,data,mat,n,m,columns,rows,comparison,registry){
+ // SILK III: measured draw-call cost outweighs unproven partition benefit. Production uses original mesh.
+ if(!comparison)return [make(name,data,mat)];
  const tiles=partitionTerrain(data,n,m,columns,rows),meshes=tiles.map((t,i)=>make(i===0?name:'silk terrain tile '+registry.length+'/'+i,t,mat));
- let original=null;if(comparison){original=make('silk terrain reference '+registry.length,data,mat);original.setEnabled(false);}
+ const original=make('silk terrain reference '+registry.length,data,mat);for(const m of meshes)m.setEnabled(false);
  registry.push({name,meshes,original,indices:data.indices.length,tileIndices:tiles.reduce((s,t)=>s+t.indices.length,0)});
  return meshes;
 }
