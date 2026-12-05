@@ -6,3 +6,6 @@ jianghu-mesh.js 以米为单位，Y 向上、+Z 向前；运行时 Babylon Verte
 
 ## ASCENSION III 环境资产
 `mountain-world.js` 原创确定性高度采样、连续法线及岩/林顶点色、周期多尺度噪声纹理、真实河道横截面网格、曲枝针叶三角网格和林群布局。内侧与 Flight.height 完全共享，外圈超过 ±230m 才添加远山起伏，玩家横向范围 ±98m 不变。云以不规则噪声 alpha 多层三维面片构建，不是体积云。所有生成源可编辑，无新增外部素材/依赖。
+
+## ASCENSION IV
+wind-flight.js 是纯表现模块。三档松树 LOD 基于原始连续枝条及完整针叶小组，保留所有树木位置、根网格和近景几何，52/128m 为初始试验阈值（待实际视觉和性能调校）。Babylon 原生实例 LOD 参考 https://doc.babylonjs.com/features/featuresDeepDive/mesh/LOD 。两条固定26段历史的剑气网格、16条世界空间风线、按速度/俯冲响应的相机参数；低动态禁用风线/滚转/FOV变化。无物理改动。
