@@ -3,11 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "test": "node tests/flight.test.cjs && node tests/rig.test.cjs && node tests/world.test.cjs && node tests/wind.test.cjs && node tests/sword-combat.test.cjs && node tests/silk-frame.test.cjs",
+    "test": "node tests/flight.test.cjs && node tests/rig.test.cjs && node tests/world.test.cjs && node tests/wind.test.cjs && node tests/sword-combat.test.cjs && node tests/silk-frame.test.cjs && node tests/wuji.test.cjs",
     "test:browser": "node tests/browser.cjs",
     "export:glb": "node assets/cultivator-glb.js cultivator.glb",
     "test:combat": "node tests/sword-browser.cjs",
-    "test:silk": "node tests/silk-perf.cjs"
+    "test:silk": "node tests/silk-perf.cjs",
+    "test:wuji": "node tests/wuji-browser.cjs"
   },
   "dependencies": {
     "babylonjs": "8.0.0",
