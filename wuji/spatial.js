@@ -47,8 +47,14 @@ function sword(){
  prism([[0,-1.48],[-.16,-1.31],[0,-1.17],[.16,-1.31]],.13,.18,[.92,.64,.23,1]);
  return{positions,indices,colors};
 }
+function ring(diameter,thickness,segments,sides=8){
+ const positions=[],indices=[],normals=[],colors=[],R=diameter/2,r=thickness/2;
+ for(let i=0;i<segments;i++){const a=i*TAU/segments,ca=Math.cos(a),sa=Math.sin(a);for(let j=0;j<sides;j++){const b=j*TAU/sides,cb=Math.cos(b),sb=Math.sin(b);positions.push((R+r*cb)*ca,r*sb,(R+r*cb)*sa);normals.push(cb*ca,sb,cb*sa);colors.push(1,1,1,1);}}
+ for(let i=0;i<segments;i++)for(let j=0;j<sides;j++){const a=i*sides+j,b=i*sides+(j+1)%sides,c=((i+1)%segments)*sides+j,d=((i+1)%segments)*sides+(j+1)%sides;indices.push(a,b,c,b,d,c);}
+ return{positions,indices,normals,colors};
+}
 function audit(m){const p=m.positions,ix=m.indices,n=p.length/3,edges=new Map();let vol=0,min=Infinity;for(let k=0;k<ix.length;k+=3){const ids=ix.slice(k,k+3);if(ids.some(i=>!Number.isInteger(i)||i<0||i>=n))throw Error('index');const[a,b,c]=ids.map(i=>p.slice(i*3,i*3+3)),u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]),cross=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];min=Math.min(min,Math.hypot(...cross)/2);vol+=a.reduce((s,x,i)=>s+x*cross[i],0)/6;for(let j=0;j<3;j++){const a=ids[j],b=ids[(j+1)%3],key=Math.min(a,b)+':'+Math.max(a,b),q=edges.get(key)||[0,0];q[0]++;q[1]+=a<b?1:-1;edges.set(key,q);}}
  if(!p.every(Number.isFinite)||!m.colors.every(Number.isFinite)||m.colors.length!==n*4||!(min>1e-8)||!(vol>0)||[...edges.values()].some(q=>q[0]!==2||q[1]!==0))throw Error('invalid closed mesh');return{vertices:n,triangles:ix.length/3,minArea:min,volume:vol,closed:true};
 }
-root.WujiSpatial={N,formation,sword,audit};if(typeof module!=='undefined')module.exports=root.WujiSpatial;
+root.WujiSpatial={N,formation,sword,ring,audit};if(typeof module!=='undefined')module.exports=root.WujiSpatial;
 })(typeof globalThis!=='undefined'?globalThis:this);
