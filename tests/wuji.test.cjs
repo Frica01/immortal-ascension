@@ -10,3 +10,6 @@ let s=C.create(),idle=C.create();for(let i=0;i<4802;i++){policy(s);C.tick(s);C.t
  for(const b of [1.4,1,.5,.001])for(let i=0;i<120;i++){const p=S.formation(i,'focus',23,0,b);assert.ok(p.y>=0&&p.y<=13&&Math.hypot(p.x,p.z)<13.5);}
  const bad=S.sword();bad.indices.pop();let rejected=false;try{S.audit(bad);}catch{rejected=true;}assert.ok(rejected);
  console.log('spatial closed mesh / height ranges / bounds / negative test',JSON.stringify(a));}
+
+// Keep the original ring centerline resolution and circular tube envelope with an independent 8-sided section.
+{const S=require('../wuji/spatial.js');for(const [d,w,n] of [[26.25,.16,96],[8.1,.065,64],[5.2,.10,48],[1,.065,20],[3.2,.08,48]]){const m=S.ring(d,w,n),a=S.audit(m);assert.equal(a.vertices,n*8);assert.equal(a.triangles,n*16);assert.ok(Math.abs(Math.max(...m.positions.filter((_,i)=>i%3===1))-w/2)<1e-9);assert.ok(Math.abs(Math.max(...m.positions.filter((_,i)=>i%3===0))-(d+w)/2)<1e-9);for(let i=0;i<m.normals.length;i+=3)assert.ok(Math.abs(Math.hypot(...m.normals.slice(i,i+3))-1)<1e-9);console.log('ring audit',n,JSON.stringify(a));}}
