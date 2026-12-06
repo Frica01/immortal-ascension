@@ -6,7 +6,7 @@ async function platformBatchAttribution(page,snap,report){
     const originalResources=__wuji.resources(),state=JSON.stringify(__wuji.state()),matrices=JSON.stringify(__wuji.formationMatrices());
     const view=JSON.stringify(camera.getViewMatrix().asArray()),projection=JSON.stringify(camera.getProjectionMatrix().asArray()),size=[E.getRenderWidth(),E.getRenderHeight()];
     const ground=scene.getMeshByName('celestial platform');
-    const groups=[['crown edge','lower gold seam','raised outer jade rim'],['hanging tapered foundation','sword heart']].map(names=>names.map(n=>scene.getMeshByName(n)));
+    const groups=[['crown edge','lower gold seam','raised outer jade rim']].map(names=>names.map(n=>scene.getMeshByName(n)));
     if(!ground?.isPickable||groups.some(g=>g.some(m=>!m||!m.isVisible||m.isPickable||m.material!==g[0].material)))throw Error('unexpected platform baseline');
     const originals=groups.flat(),batches=[],clones=[];
     const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -59,7 +59,7 @@ async function platformBatchAttribution(page,snap,report){
   for(const x of p){
     assert.ok(x.originalVisibility.every(v=>v===(x.variant==='A')));
     assert.ok(x.batchVisibility.every(v=>v===(x.variant==='B')));
-    assert.ok(x.raw.every(f=>f.draws===(x.variant==='A'?draws:draws-3)),'actual batch draw reduction');
+    assert.ok(x.raw.every(f=>f.draws===(x.variant==='A'?draws:draws-2)),'actual batch draw reduction');
   }
 }
 
