@@ -1,0 +1,43 @@
+name: Jade dragon representative art fixture
+on:
+  pull_request:
+    paths:
+      - 'reborn/dragon-sculpt*.js'
+      - 'reborn/view.js'
+      - 'tests/dragon-sculpt*.cjs'
+      - '.github/workflows/dragon-sculpt.yml'
+permissions:
+  contents: read
+jobs:
+  geometry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/dragon-sculpt.test.cjs
+  actual-game-camera:
+    strategy:
+      fail-fast: false
+      matrix:
+        viewport: [desktop, mobile]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/dragon-sculpt-browser.cjs
+        env:
+          IMMORTAL_QA_VIEWPORT: ${{ matrix.viewport }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dragon-sculpt-evidence-${{ matrix.viewport }}
+          path: evidence/
+          if-no-files-found: warn
